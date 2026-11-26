@@ -21,9 +21,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const language = await getServerLanguage();
 
   return (
-    // Day by default; THEME_INIT_SCRIPT restores night before the first
-    // paint when the visitor chose it, so the page never flashes light first.
-    <html lang={language} data-theme="light" className={sans.variable} suppressHydrationWarning>
+    // Night by default; THEME_INIT_SCRIPT switches to day before the first
+    // paint when the visitor chose it, so the page never flashes black first.
+    <html lang={language} data-theme="dark" className={sans.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

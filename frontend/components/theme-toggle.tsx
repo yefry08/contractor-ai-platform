@@ -6,7 +6,7 @@ import { useLanguage } from "@/lib/language-context";
 
 type Theme = "light" | "dark";
 
-// Day is the default; the choice is remembered per visitor. The root
+// Night is the default; the choice is remembered per visitor. The root
 // element always carries an explicit data-theme, which the charts and
 // Turnstile read to pick their palette.
 export function ThemeToggle() {
