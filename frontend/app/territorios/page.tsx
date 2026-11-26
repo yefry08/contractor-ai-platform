@@ -2,6 +2,8 @@ import { getTerritoriesOverview, listInstitutions, listTerritories } from "@/lib
 import { COUNTRIES, COUNTRY_NAMES } from "@/lib/countries";
 import { getServerT } from "@/lib/i18n-server";
 import { pct, value } from "@/components/territory-parts";
+import { DataMaintenance } from "@/components/data-maintenance";
+import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 export const metadata = {
   title: "Territorios: qué necesita cada lugar — Contractor AI",
@@ -14,6 +16,8 @@ const PAGE_SIZE = 30;
 const NEEDS_LEVELS: Record<string, string[]> = { CO: ["department", "municipality"], PY: ["department", "municipality"], DO: ["region"] };
 
 export default async function TerritoriosPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  if (isDataMaintenanceMode()) return <DataMaintenance />;
+
   const sp = await searchParams;
   const country = (sp.country || "CO").toUpperCase();
   const levels = NEEDS_LEVELS[country] ?? [];

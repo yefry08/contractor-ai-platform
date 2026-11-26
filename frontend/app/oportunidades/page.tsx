@@ -1,6 +1,8 @@
 import { listOpportunities, listTenderPortals, type Opportunity } from "@/lib/api";
 import { COUNTRY_NAMES } from "@/lib/countries";
 import { getServerT } from "@/lib/i18n-server";
+import { DataMaintenance } from "@/components/data-maintenance";
+import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 export const metadata = {
   title: "Oportunidades para venderle al Estado — Contractor AI",
@@ -38,6 +40,8 @@ export default async function OportunidadesPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  if (isDataMaintenanceMode()) return <DataMaintenance />;
+
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const params = {

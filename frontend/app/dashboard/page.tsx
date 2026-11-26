@@ -6,6 +6,8 @@ import { ProviderFavoritismSection } from "@/components/provider-favoritism";
 import { ContractsGraph } from "@/components/contracts-graph";
 import { COUNTRIES, COUNTRY_NAMES } from "@/lib/countries";
 import { getServerT } from "@/lib/i18n-server";
+import { DataMaintenance } from "@/components/data-maintenance";
+import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 
 function fmtCompactUsd(n: number) {
@@ -25,6 +27,8 @@ export default async function DashboardPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
+  if (isDataMaintenanceMode()) return <DataMaintenance />;
+
   const country = sp.country || undefined;
 
   const [summary, buyers, { t, locale }] = await Promise.all([

@@ -3,8 +3,17 @@ import { getTerritory } from "@/lib/api";
 import { COUNTRY_NAMES } from "@/lib/countries";
 import { getServerT } from "@/lib/i18n-server";
 import { FailuresPanel, OpenCalls, SectorBars, pct, value } from "@/components/territory-parts";
+import { DataMaintenance } from "@/components/data-maintenance";
+import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  if (isDataMaintenanceMode()) {
+    return {
+      title: "Territorio — Contractor AI",
+      description: "Los datos territoriales están temporalmente en mantenimiento.",
+    };
+  }
+
   const p = await getTerritory((await params).id).catch(() => null);
   return {
     title: p ? `${p.name}: qué necesita y qué está fallando — Contractor AI` : "Territorio — Contractor AI",
@@ -13,6 +22,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function TerritoryPage({ params }: { params: Promise<{ id: string }> }) {
+  if (isDataMaintenanceMode()) return <DataMaintenance />;
+
   const { id } = await params;
   const [{ t, locale }, p] = await Promise.all([getServerT(), getTerritory(id).catch(() => undefined)]);
   if (p === null) notFound();

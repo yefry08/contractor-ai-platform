@@ -1,4 +1,9 @@
 {
+  "maintenance": {
+    "title": "Data temporarily under maintenance",
+    "message": "Database-backed features are paused. Live data and tools are expected to return on December 2, 2026.",
+    "studies": "In the meantime, explore our studies and analysis."
+  },
   "nav": {
     "analyze": "Analyze contracts",
     "anomalies": "Anomalies",

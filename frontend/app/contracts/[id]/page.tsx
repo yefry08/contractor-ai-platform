@@ -3,6 +3,8 @@ import { CitizenReports } from "@/components/citizen-reports";
 import { isSafeExternalUrl } from "@/lib/safe-url";
 import { getServerT } from "@/lib/i18n-server";
 import { fmtDeviation } from "@/lib/format";
+import { DataMaintenance } from "@/components/data-maintenance";
+import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 function fmtUsd(n: number | null, locale: string) {
   if (n === null) return "—";
@@ -20,6 +22,8 @@ export default async function ContractDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  if (isDataMaintenanceMode()) return <DataMaintenance />;
+
   const [c, reports, { t, locale }] = await Promise.all([
     getContract(id),
     listCitizenReports(id),

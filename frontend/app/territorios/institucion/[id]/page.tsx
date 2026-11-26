@@ -3,8 +3,17 @@ import { getInstitution } from "@/lib/api";
 import { COUNTRY_NAMES } from "@/lib/countries";
 import { getServerT } from "@/lib/i18n-server";
 import { FailuresPanel, OpenCalls, SectorBars, money } from "@/components/territory-parts";
+import { DataMaintenance } from "@/components/data-maintenance";
+import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  if (isDataMaintenanceMode()) {
+    return {
+      title: "Institución — Contractor AI",
+      description: "Los datos institucionales están temporalmente en mantenimiento.",
+    };
+  }
+
   const p = await getInstitution((await params).id).catch(() => null);
   return {
     title: p ? `${p.name}: en qué gasta y qué está fallando — Contractor AI` : "Institución — Contractor AI",
@@ -13,6 +22,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default async function InstitutionPage({ params }: { params: Promise<{ id: string }> }) {
+  if (isDataMaintenanceMode()) return <DataMaintenance />;
+
   const { id } = await params;
   const [{ t, locale }, p] = await Promise.all([getServerT(), getInstitution(id).catch(() => undefined)]);
   if (p === null) notFound();

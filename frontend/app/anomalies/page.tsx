@@ -3,6 +3,8 @@ import { listAnomalies, ContractSummary, AnomalyWithContract } from "@/lib/api";
 import { isSafeExternalUrl } from "@/lib/safe-url";
 import { getServerT } from "@/lib/i18n-server";
 import { fmtDeviation } from "@/lib/format";
+import { DataMaintenance } from "@/components/data-maintenance";
+import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 function fmtUsd(n: number | null, locale: string) {
   if (n === null) return "—";
@@ -32,6 +34,8 @@ export default async function AnomaliesPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
+  if (isDataMaintenanceMode()) return <DataMaintenance />;
+
   const limit = 25;
   const offset = Number(sp.offset ?? 0);
 

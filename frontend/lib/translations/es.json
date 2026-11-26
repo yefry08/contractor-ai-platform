@@ -1,4 +1,9 @@
 {
+  "maintenance": {
+    "title": "Datos temporalmente en mantenimiento",
+    "message": "Las funciones conectadas a la base de datos están pausadas. Los datos y las herramientas volverán a estar disponibles el 2 de diciembre de 2026.",
+    "studies": "Mientras tanto, visita nuestros estudios y análisis."
+  },
   "nav": {
     "analyze": "Analizar contratos",
     "anomalies": "Anomalías",

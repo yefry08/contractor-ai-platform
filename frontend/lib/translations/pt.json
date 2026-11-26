@@ -1,4 +1,9 @@
 {
+  "maintenance": {
+    "title": "Dados temporariamente em manutenção",
+    "message": "Os recursos conectados ao banco de dados estão pausados. Os dados e as ferramentas voltarão em 2 de dezembro de 2026.",
+    "studies": "Enquanto isso, veja nossos estudos e análises."
+  },
   "nav": {
     "analyze": "Analisar contratos",
     "anomalies": "Anomalias",

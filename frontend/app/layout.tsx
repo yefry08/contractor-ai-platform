@@ -1,6 +1,5 @@
 import "./globals.css";
 import type { ReactNode } from "react";
-import { Inter_Tight } from "next/font/google";
 import { Navbar } from "@/components/navbar";
 import { LanguageProvider } from "@/lib/language-context";
 import { COUNTRIES } from "@/lib/countries";
@@ -14,16 +13,13 @@ export const metadata = {
 
 const THEME_INIT_SCRIPT = `try{const theme=localStorage.getItem('theme-v2')==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',theme)}catch(e){}`;
 
-// The closest free match for Söhne, the grotesque humata.ai sets everything in.
-const sans = Inter_Tight({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
-
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const language = await getServerLanguage();
 
   return (
     // Day by default; THEME_INIT_SCRIPT restores night before the first
     // paint when the visitor chose it, so the page never flashes light first.
-    <html lang={language} data-theme="light" className={sans.variable} suppressHydrationWarning>
+    <html lang={language} data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

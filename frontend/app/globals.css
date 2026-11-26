@@ -57,7 +57,7 @@ body {
   /* A faint grain, like Humata's textured backgrounds (see --grain). */
   background: var(--grain), var(--bg);
   color: var(--text);
-  font-family: var(--font-sans), "Helvetica Neue", Arial, sans-serif;
+  font-family: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* No transition here on purpose: Chrome (and others) can throttle a

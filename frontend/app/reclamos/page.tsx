@@ -1,6 +1,8 @@
 import { InquiryForm } from "@/components/inquiry-form";
 import { InquiryLookup } from "@/components/inquiry-lookup";
 import { getServerT } from "@/lib/i18n-server";
+import { DataMaintenance } from "@/components/data-maintenance";
+import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 export const metadata = {
   title: "Consultas y reclamos — Contractor AI",
@@ -13,6 +15,8 @@ export default async function ReclamosPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
+  if (isDataMaintenanceMode()) return <DataMaintenance />;
+
   const sp = await searchParams;
   const { t } = await getServerT();
 
