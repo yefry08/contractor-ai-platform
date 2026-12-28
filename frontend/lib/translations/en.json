@@ -4,6 +4,9 @@
     "message": "Database-backed features are paused. Live data and tools are expected to return on December 2, 2026.",
     "studies": "In the meantime, explore our studies and analysis."
   },
+  "snapshot": {
+    "notice": "Static mode: the most recently published snapshot is shown while the database is restored."
+  },
   "nav": {
     "analyze": "Analyze contracts",
     "anomalies": "Anomalies",

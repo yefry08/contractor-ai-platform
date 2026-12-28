@@ -6,8 +6,9 @@ from datetime import datetime
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import func, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session, joinedload
 
 from . import ai, analysis, contract_map, dashboard, inquiries, models, opportunities, reference, schemas, security, tenders, territories, providers
@@ -43,6 +44,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.middleware("http")(security.add_security_headers)
+
+
+@app.exception_handler(DBAPIError)
+async def database_unavailable_handler(request: Request, exc: DBAPIError):
+    return JSONResponse(
+        status_code=503,
+        headers={"Retry-After": "60"},
+        content={
+            "detail": "La base de datos está temporalmente no disponible.",
+            "retry_after": 60,
+        },
+    )
 
 
 @app.get("/health")

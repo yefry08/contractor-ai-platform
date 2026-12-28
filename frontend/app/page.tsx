@@ -7,8 +7,6 @@ import { CountrySources } from "@/components/country-sources";
 import { Team } from "@/components/team";
 import { Partners } from "@/components/partners";
 import { getServerT } from "@/lib/i18n-server";
-import { DataMaintenance } from "@/components/data-maintenance";
-import { isDataMaintenanceMode } from "@/lib/data-maintenance";
 
 function fmtUsd(n: number | null, locale: string) {
   if (n === null) return "—";
@@ -29,18 +27,6 @@ export default async function ContractsPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
-  if (isDataMaintenanceMode()) {
-    return (
-      <>
-        <Hero />
-        <DataMaintenance />
-        <HowItWorks />
-        <Team />
-        <Partners />
-      </>
-    );
-  }
-
   const limit = 5;
   const offset = Number(sp.offset ?? 0);
 
@@ -64,6 +50,7 @@ export default async function ContractsPage({
       <HowItWorks />
 
       <h1>{t("home.title")}</h1>
+      {data.source === "snapshot" && <div className="note">{t("snapshot.notice")}</div>}
       <p className="subtitle">
         {t("home.subtitle", {
           n: data.total.toLocaleString(locale),
