@@ -9,7 +9,12 @@ connect_args = {"check_same_thread": False} if settings.database_url.startswith(
 # it is reused -- an ingestion script hit "SSL connection has been closed
 # unexpectedly" on its first query after a long download. Pinging first
 # replaces a dead connection instead of failing the request.
-engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
+engine = create_engine(
+    settings.database_url,
+    connect_args=connect_args,
+    pool_pre_ping=True,
+    pool_recycle=300,
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

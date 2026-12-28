@@ -13,12 +13,12 @@ const isDev = process.env.NODE_ENV !== "production";
 // framing by other sites, plugins and form posts to third parties.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://unpkg.com`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""} https://challenges.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "media-src 'self' data: blob:",
-  `connect-src 'self' ${API_URL} https://prod.spline.design https://*.spline.design https://unpkg.com https://challenges.cloudflare.com${isDev ? " ws: http://localhost:* http://127.0.0.1:*" : ""}`,
+  `connect-src 'self' blob: ${API_URL} https://prod.spline.design https://*.spline.design https://unpkg.com https://cdn.jsdelivr.net https://*.jsdelivr.net https://challenges.cloudflare.com${isDev ? " ws: http://localhost:* http://127.0.0.1:*" : ""}`,
   "frame-src https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",

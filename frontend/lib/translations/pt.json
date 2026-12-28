@@ -4,6 +4,9 @@
     "message": "Os recursos conectados ao banco de dados estão pausados. Os dados e as ferramentas voltarão em 2 de dezembro de 2026.",
     "studies": "Enquanto isso, veja nossos estudos e análises."
   },
+  "snapshot": {
+    "notice": "Modo estático: os dados publicados no instantâneo mais recente são exibidos enquanto o banco de dados é restaurado."
+  },
   "nav": {
     "analyze": "Analisar contratos",
     "anomalies": "Anomalias",

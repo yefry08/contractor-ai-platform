@@ -1,5 +1,264 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
+import snapshot from "@/content/datos/snapshot.json";
+
+const STATIC_COUNTRIES: Country[] = [
+  { code: "PY", name: "Paraguay", active: true },
+  { code: "CO", name: "Colombia", active: true },
+  { code: "CR", name: "Costa Rica", active: true },
+  { code: "DO", name: "República Dominicana", active: true },
+  { code: "PE", name: "Perú", active: true },
+  { code: "SV", name: "El Salvador", active: true },
+  { code: "BR", name: "Brasil", active: true },
+  { code: "UY", name: "Uruguay", active: true },
+  { code: "CL", name: "Chile", active: true },
+  { code: "GT", name: "Guatemala", active: true },
+];
+
+const snapshotCountries = snapshot.countries as Record<
+  string,
+  {
+    contracts: number;
+    main_currency?: string;
+    median_main?: number;
+    direction?: {
+      overcost?: { count: number; median_main?: number };
+      undercost?: { count: number; median_main?: number };
+    };
+  }
+>;
+
+const snapshotCountryNames: Record<string, string> = {
+  PY: "Paraguay",
+  CO: "Colombia",
+  CR: "Costa Rica",
+  DO: "República Dominicana",
+  PE: "Perú",
+  SV: "El Salvador",
+  BR: "Brasil",
+  UY: "Uruguay",
+  CL: "Chile",
+  GT: "Guatemala",
+};
+
+function staticFallback<T>(path: string): T {
+  if (path === "/countries") return STATIC_COUNTRIES as T;
+
+  if (path.startsWith("/contracts?")) {
+    const query = new URLSearchParams(path.split("?")[1] ?? "");
+    const country = query.get("country")?.toUpperCase();
+    const limit = Math.min(200, Math.max(1, Number(query.get("limit") || 25)));
+    const offset = Math.max(0, Number(query.get("offset") || 0));
+    const records = Object.entries(snapshotCountries)
+      .filter(([code]) => !country || code === country)
+      .map(([code, countrySnapshot]) => ({
+        id: `snapshot-${code}`,
+        ocid: null,
+        country_code: code,
+        title: `Resumen estadístico de contratación pública - ${snapshotCountryNames[code] ?? code}`,
+        category_code: "DATOS_AGREGADOS",
+        currency: countrySnapshot.main_currency ?? null,
+        amount_original: countrySnapshot.median_main ?? null,
+        amount_usd: null,
+        award_date: snapshot.generated,
+        source_url: null,
+        buyer: { id: `snapshot-${code}`, name: "Datos agregados nacionales" },
+      }));
+    const total = records.reduce((sum, record) => {
+      const code = record.country_code;
+      return sum + (snapshotCountries[code]?.contracts ?? 0);
+    }, 0);
+
+    return {
+      total,
+      limit,
+      offset,
+      source: "snapshot",
+      items: records.slice(offset, offset + limit),
+    } as T;
+  }
+
+  if (path.startsWith("/anomalies?")) {
+    const query = new URLSearchParams(path.split("?")[1] ?? "");
+    const country = query.get("country")?.toUpperCase();
+    const limit = Math.min(200, Math.max(1, Number(query.get("limit") || 25)));
+    const offset = Math.max(0, Number(query.get("offset") || 0));
+    const anomalyItems = Object.entries(snapshotCountries)
+      .filter(([code]) => !country || code === country)
+      .flatMap(([code, countrySnapshot]) => {
+        const contract = {
+          id: `snapshot-${code}`,
+          ocid: null,
+          country_code: code,
+          title: `Resumen estadístico de contratación pública - ${snapshotCountryNames[code] ?? code}`,
+          category_code: "DATOS_AGREGADOS",
+          currency: countrySnapshot.main_currency ?? null,
+          amount_original: countrySnapshot.median_main ?? null,
+          amount_usd: null,
+          award_date: snapshot.generated,
+          source_url: null,
+          buyer: { id: `snapshot-${code}`, name: "Datos agregados nacionales" },
+        };
+        return (["overcost", "undercost"] as const).flatMap((type) => {
+          const data = countrySnapshot.direction?.[type];
+          if (!data?.count) return [];
+          return [{
+            id: `snapshot-${code}-${type}`,
+            anomaly_type: type,
+            composite_score: data.count / Math.max(countrySnapshot.contracts, 1),
+            nlp_component: null,
+            stat_component: data.count / Math.max(countrySnapshot.contracts, 1),
+            confidence: 1,
+            status: "open",
+            contract,
+          }];
+        });
+      });
+    const total = Object.values(snapshotCountries).reduce((sum, countrySnapshot) => {
+      return sum +
+        (countrySnapshot.direction?.overcost?.count ?? 0) +
+        (countrySnapshot.direction?.undercost?.count ?? 0);
+    }, 0);
+    const filteredTotal = country
+      ? ((snapshotCountries[country]?.direction?.overcost?.count ?? 0) +
+        (snapshotCountries[country]?.direction?.undercost?.count ?? 0))
+      : total;
+    return {
+      total: filteredTotal,
+      limit,
+      offset,
+      source: "snapshot",
+      items: anomalyItems.slice(offset, offset + limit),
+    } as T;
+  }
+
+  if (path.startsWith("/dashboard/summary")) {
+    const country = new URLSearchParams(path.split("?")[1] ?? "").get("country")?.toUpperCase();
+    const byCountry = Object.entries(snapshotCountries).map(([code, country]) => {
+      const anomalies =
+        (country.direction?.overcost?.count ?? 0) +
+        (country.direction?.undercost?.count ?? 0);
+      return {
+        country_code: code,
+        contracts: country.contracts,
+        total_amount_usd: 0,
+        anomalies,
+        anomaly_rate: country.contracts ? anomalies / country.contracts : 0,
+      };
+    }).filter((row) => !country || row.country_code === country);
+    const scopedContracts = byCountry.reduce((sum, row) => sum + row.contracts, 0);
+    const scopedAnomalies = byCountry.reduce((sum, row) => sum + row.anomalies, 0);
+    return {
+        country_code: country ?? null,
+        source: "snapshot",
+        total_contracts: scopedContracts,
+      total_amount_usd: 0,
+        total_anomalies: scopedAnomalies,
+        anomaly_rate: scopedContracts
+          ? scopedAnomalies / scopedContracts
+        : 0,
+      by_year: [],
+      by_category: [],
+      by_country: byCountry,
+      by_country_year: [],
+    } as T;
+  }
+
+  if (path.startsWith("/rankings/buyers")) {
+    return { min_contracts: 0, items: [] } as T;
+  }
+
+  if (path === "/opportunities" || path.startsWith("/opportunities?")) {
+    return { total: 0, items: [], counts_by_country: {}, sources: {} } as T;
+  }
+
+  if (path === "/tenders/portals") return [] as T;
+  if (path.startsWith("/tenders/categories")) return [] as T;
+  if (path.startsWith("/tenders/benchmark")) return null as T;
+  if (path.startsWith("/providers/")) {
+    if (path.startsWith("/providers/stats")) {
+      return {
+        total_providers: 0,
+        total_contracts: snapshot.total_contracts,
+        total_spending_usd: 0,
+        hhi_concentration: 0,
+        top_10_share: 0,
+      } as T;
+    }
+    return [] as T;
+  }
+  if (path.startsWith("/territories/overview")) {
+    return { countries: {}, sectors: [] } as T;
+  }
+  if (path === "/territories" || path.startsWith("/territories?")) {
+    return { total: 0, items: [] } as T;
+  }
+  if (path === "/institutions" || path.startsWith("/institutions?")) {
+    return { total: 0, items: [] } as T;
+  }
+  if (path.startsWith("/graph/contracts")) {
+    return {
+      metric: "contracts",
+      currency: null,
+      total: { contracts: snapshot.total_contracts, value: 0, flagged: 0 },
+      shown: { contracts: snapshot.total_contracts, value: 0, flagged: 0 },
+      countries: [],
+      buyers: [],
+      sectors: [],
+      links: [],
+    } as T;
+  }
+  if (path.startsWith("/contracts/") && path.endsWith("/reports")) return [] as T;
+  if (path.startsWith("/contracts/")) {
+    const id = path.split("/")[2] ?? "";
+    if (id.startsWith("snapshot-")) {
+      const code = id.slice("snapshot-".length).toUpperCase();
+      const countrySnapshot = snapshotCountries[code];
+      if (countrySnapshot) {
+        return {
+          id,
+          ocid: null,
+          country_code: code,
+          title: `Resumen estadístico de contratación pública - ${snapshotCountryNames[code] ?? code}`,
+          category_code: "DATOS_AGREGADOS",
+          currency: countrySnapshot.main_currency ?? null,
+          amount_original: countrySnapshot.median_main ?? null,
+          amount_usd: null,
+          award_date: snapshot.generated,
+          source_url: null,
+          buyer: { id: `snapshot-${code}`, name: "Datos agregados nacionales" },
+          description: "Registro agregado generado desde la instantánea publicada de datos. No representa un contrato individual.",
+          procurement_method: null,
+          ingested_at: snapshot.generated,
+          source: "snapshot",
+          predictions: [],
+          anomalies: [],
+        } as T;
+      }
+    }
+    return {
+      id,
+      ocid: null,
+      country_code: "",
+      title: null,
+      category_code: null,
+      currency: null,
+      amount_original: null,
+      amount_usd: null,
+      award_date: null,
+      source_url: null,
+      buyer: null,
+      description: null,
+      procurement_method: null,
+      ingested_at: snapshot.generated,
+      predictions: [],
+      anomalies: [],
+    } as T;
+  }
+
+  return [] as T;
+}
+
 export type Buyer = { id: string; name: string };
 
 export type ContractSummary = {
@@ -49,20 +308,38 @@ export type ContractDetail = ContractSummary & {
   description: string | null;
   procurement_method: string | null;
   ingested_at: string;
+  source?: "live" | "snapshot";
   predictions: Prediction[];
   anomalies: Anomaly[];
 };
 
 export type AnomalyWithContract = Anomaly & { contract: ContractSummary };
 
-export type Page<T> = { total: number; limit: number; offset: number; items: T[] };
+export type Page<T> = {
+  total: number;
+  limit: number;
+  offset: number;
+  source?: "live" | "snapshot";
+  items: T[];
+};
 
 async function apiFetch<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
-  if (!res.ok) {
-    throw new Error(`API ${path} devolvió ${res.status}`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      return staticFallback<T>(path);
+    }
+    return res.json();
+  } catch {
+    return staticFallback<T>(path);
+  } finally {
+    clearTimeout(timeout);
   }
-  return res.json();
 }
 
 export function listContracts(params: Record<string, string | number | boolean | undefined>) {
@@ -189,6 +466,7 @@ export type CountryBreakdown = {
 
 export type DashboardSummary = {
   country_code: string | null;
+  source?: "live" | "snapshot";
   total_contracts: number;
   total_amount_usd: number;
   total_anomalies: number;
@@ -274,14 +552,18 @@ export function listTenderCategories(country: string) {
 }
 
 export async function getTenderBenchmark(country: string, category: string) {
-  const res = await fetch(
-    `${API_URL}/tenders/benchmark?country=${country}&category=${encodeURIComponent(category)}`,
-  );
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new ApiError(body?.detail || `API /tenders/benchmark devolvió ${res.status}`, res.status);
+  const path = `/tenders/benchmark?country=${country}&category=${encodeURIComponent(category)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${API_URL}${path}`, { signal: controller.signal });
+    if (!res.ok) return staticFallback<TenderBenchmark>(path);
+    return res.json();
+  } catch {
+    return staticFallback<TenderBenchmark>(path);
+  } finally {
+    clearTimeout(timeout);
   }
-  return res.json() as Promise<TenderBenchmark>;
 }
 
 // --- Provider favoritism & market concentration ---
@@ -572,10 +854,21 @@ export function listInstitutions(params: { country: string; q?: string; limit?: 
 }
 
 async function getOrNull<T>(path: string): Promise<T | null> {
-  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new ApiError(`API devolvió ${res.status}`, res.status);
-  return res.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) return staticFallback<T>(path);
+    return res.json();
+  } catch {
+    return staticFallback<T>(path);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export function getTerritory(id: string) {
