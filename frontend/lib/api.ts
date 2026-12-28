@@ -20,10 +20,10 @@ const snapshotCountries = snapshot.countries as Record<
   {
     contracts: number;
     main_currency?: string;
-    median_main?: number;
+    median_main?: number | null;
     direction?: {
-      overcost?: { count: number; median_main?: number };
-      undercost?: { count: number; median_main?: number };
+      overcost?: { count: number; median_main?: number | null };
+      undercost?: { count: number; median_main?: number | null };
     };
   }
 >;
