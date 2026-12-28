@@ -12,19 +12,6 @@ import {
 
 const Spline = lazy(() => import("@splinetool/react-spline"));
 
-function canUseWebGL() {
-  try {
-    const canvas = document.createElement("canvas");
-    return (
-      canvas.getContext("webgl2") !== null ||
-      canvas.getContext("webgl") !== null ||
-      canvas.getContext("experimental-webgl") !== null
-    );
-  } catch {
-    return false;
-  }
-}
-
 type SplineSceneProps = {
   scene: string;
   className?: string;
@@ -54,32 +41,31 @@ class SplineErrorBoundary extends Component<
 }
 
 export function SplineScene({ scene, className = "" }: SplineSceneProps) {
-  const [webglAvailable, setWebglAvailable] = useState<boolean | null>(null);
+  const [mounted, setMounted] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    setWebglAvailable(canUseWebGL());
+    setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (webglAvailable !== true || loaded) return;
+    if (!mounted || loaded) return;
     setTimedOut(false);
-    const timeout = window.setTimeout(() => setTimedOut(true), 15000);
+    const timeout = window.setTimeout(() => setTimedOut(true), 12000);
     return () => window.clearTimeout(timeout);
-  }, [webglAvailable, loaded, retry]);
+  }, [mounted, loaded, retry]);
 
   function retryScene() {
     setLoaded(false);
     setTimedOut(false);
     setRetry((value) => value + 1);
-    setWebglAvailable(canUseWebGL());
   }
 
   return (
     <SplineErrorBoundary>
-      {webglAvailable === true ? (
+      {mounted ? (
         <Suspense
           fallback={
             <div className="spline-fallback">
@@ -107,13 +93,8 @@ export function SplineScene({ scene, className = "" }: SplineSceneProps) {
           </div>
         </Suspense>
       ) : (
-        <div className="spline-fallback">
-          {webglAvailable === null && <span className="spline-fallback-spinner" />}
-          {webglAvailable === false && (
-            <button type="button" className="spline-retry" onClick={retryScene}>
-              Retry 3D
-            </button>
-          )}
+        <div className="spline-fallback" aria-hidden="true">
+          <span className="spline-fallback-spinner" />
         </div>
       )}
     </SplineErrorBoundary>

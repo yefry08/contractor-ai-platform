@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from . import ai, analysis, contract_map, dashboard, inquiries, models, opportunities, reference, schemas, security, tenders, territories, providers
 from .config import settings
-from .db import get_db
+from .db import engine, get_db
 
 app = FastAPI(
     title="Contractor AI API",
@@ -61,7 +61,20 @@ async def database_unavailable_handler(request: Request, exc: DBAPIError):
 @app.get("/health")
 def health():
     # Render sets RENDER_GIT_COMMIT on each deploy; it shows which commit is live.
-    return {"status": "ok", "commit": os.environ.get("RENDER_GIT_COMMIT")}
+    try:
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT 1")
+        return {"status": "ok", "commit": os.environ.get("RENDER_GIT_COMMIT")}
+    except DBAPIError:
+        return JSONResponse(
+            status_code=503,
+            headers={"Retry-After": "60"},
+            content={
+                "status": "degraded",
+                "commit": os.environ.get("RENDER_GIT_COMMIT"),
+                "detail": "La base de datos está temporalmente no disponible.",
+            },
+        )
 
 
 @app.get("/countries")

@@ -552,14 +552,18 @@ export function listTenderCategories(country: string) {
 }
 
 export async function getTenderBenchmark(country: string, category: string) {
-  const res = await fetch(
-    `${API_URL}/tenders/benchmark?country=${country}&category=${encodeURIComponent(category)}`,
-  );
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new ApiError(body?.detail || `API /tenders/benchmark devolvió ${res.status}`, res.status);
+  const path = `/tenders/benchmark?country=${country}&category=${encodeURIComponent(category)}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${API_URL}${path}`, { signal: controller.signal });
+    if (!res.ok) return staticFallback<TenderBenchmark>(path);
+    return res.json();
+  } catch {
+    return staticFallback<TenderBenchmark>(path);
+  } finally {
+    clearTimeout(timeout);
   }
-  return res.json() as Promise<TenderBenchmark>;
 }
 
 // --- Provider favoritism & market concentration ---
@@ -850,10 +854,21 @@ export function listInstitutions(params: { country: string; q?: string; limit?: 
 }
 
 async function getOrNull<T>(path: string): Promise<T | null> {
-  const res = await fetch(`${API_URL}${path}`, { cache: "no-store" });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new ApiError(`API devolvió ${res.status}`, res.status);
-  return res.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) return staticFallback<T>(path);
+    return res.json();
+  } catch {
+    return staticFallback<T>(path);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export function getTerritory(id: string) {
